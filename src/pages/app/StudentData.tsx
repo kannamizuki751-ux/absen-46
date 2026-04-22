@@ -41,7 +41,10 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
     e.preventDefault();
     setLoading(true);
 
-    const fullClass = `${formData.level} ${formData.major} ${formData.suffix}`.trim();
+    const level = formData.level || '10';
+    const major = formData.major || 'RPL';
+    const suffix = formData.suffix || '';
+    const fullClass = `${level} ${major} ${suffix}`.trim();
 
     try {
       if (editingStudent) {
@@ -99,13 +102,18 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
 
   const openEditModal = (student: Student) => {
     setEditingStudent(student);
-    const parts = student.class.split(' ');
+    const classStr = student.class || '';
+    const parts = classStr.split(' ');
+    
+    // Filter out 'undefined' strings if they accidentally got into the DB
+    const cleanParts = parts.map(p => p === 'undefined' ? '' : p);
+    
     setFormData({
       nism: student.nism,
       name: student.name,
-      level: parts[0] || '10',
-      major: parts[1] || 'RPL',
-      suffix: parts.slice(2).join(' ') || ''
+      level: cleanParts[0] || '10',
+      major: cleanParts[1] || 'RPL',
+      suffix: cleanParts.slice(2).join(' ') || ''
     });
     setIsModalOpen(true);
   };
@@ -114,7 +122,7 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
     const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) || 
                          s.nism.includes(search);
     
-    const className = s.class.toUpperCase();
+    const className = (s.class || '').toUpperCase();
     const matchesLevel = selectedLevel === 'Semua' || 
                         className.startsWith(selectedLevel.toUpperCase());
     
