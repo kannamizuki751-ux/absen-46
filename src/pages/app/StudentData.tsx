@@ -134,7 +134,7 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
         <button 
           onClick={() => {
             setEditingStudent(null);
-            setFormData({ nism: '', name: '', class: '' });
+            setFormData({ nism: '', name: '', level: '10', major: 'RPL', suffix: '' });
             setIsModalOpen(true);
           }}
           className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-200"
