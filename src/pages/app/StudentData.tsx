@@ -22,8 +22,8 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
   const [formData, setFormData] = useState({
     nism: '',
     name: '',
-    level: '10',
-    major: 'RPL',
+    level: '',
+    major: '',
     suffix: ''
   });
 
@@ -41,8 +41,14 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
     e.preventDefault();
     setLoading(true);
 
-    const level = formData.level || '10';
-    const major = formData.major || 'RPL';
+    if (!formData.level || !formData.major) {
+      alert('Silakan pilih Kelas dan Jurusan terlebih dahulu.');
+      setLoading(false);
+      return;
+    }
+
+    const level = formData.level;
+    const major = formData.major;
     const suffix = formData.suffix || '';
     const fullClass = `${level} ${major} ${suffix}`.trim();
 
@@ -70,7 +76,7 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
 
       setIsModalOpen(false);
       setEditingStudent(null);
-      setFormData({ nism: '', name: '', level: '10', major: 'RPL', suffix: '' });
+      setFormData({ nism: '', name: '', level: '', major: '', suffix: '' });
       fetchStudents();
     } catch (err) {
       console.error('Error saving student:', err);
@@ -142,7 +148,7 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
         <button 
           onClick={() => {
             setEditingStudent(null);
-            setFormData({ nism: '', name: '', level: '10', major: 'RPL', suffix: '' });
+            setFormData({ nism: '', name: '', level: '', major: '', suffix: '' });
             setIsModalOpen(true);
           }}
           className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-200"
@@ -284,10 +290,12 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1">Tingkat</label>
                   <select 
+                    required
                     value={formData.level}
                     onChange={(e) => setFormData({ ...formData, level: e.target.value })}
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                   >
+                    <option value="" disabled>Kelas</option>
                     <option value="10">10 (X)</option>
                     <option value="11">11 (XI)</option>
                     <option value="12">12 (XII)</option>
@@ -296,10 +304,12 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1">Jurusan</label>
                   <select 
+                    required
                     value={formData.major}
                     onChange={(e) => setFormData({ ...formData, major: e.target.value })}
                     className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                   >
+                    <option value="" disabled>Jurusan</option>
                     <option value="RPL">RPL</option>
                     <option value="MPLB">MPLB</option>
                     <option value="BR">BR</option>
