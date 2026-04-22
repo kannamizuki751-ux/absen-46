@@ -15,7 +15,8 @@ export default function StudentAttendancePage({ profile }: StudentAttendanceProp
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
-  const [selectedClass, setSelectedClass] = useState('Semua');
+  const [selectedLevel, setSelectedLevel] = useState('Semua');
+  const [selectedMajor, setSelectedMajor] = useState('Semua');
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -68,11 +69,20 @@ export default function StudentAttendancePage({ profile }: StudentAttendanceProp
     }
   };
 
-  const classes = ['Semua', ...new Set(students.map(s => s.class))];
+  // Extract unique levels and majors for filters
+  const levels = ['Semua', '10', '11', '12'];
+  const majors = ['Semua', 'RPL', 'MPLB', 'BR', 'AKL', 'DKV'];
+
   const filteredStudents = students.filter(s => {
     const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) || s.nism.includes(search);
-    const matchesClass = selectedClass === 'Semua' || s.class === selectedClass;
-    return matchesSearch && matchesClass;
+    
+    const matchesLevel = selectedLevel === 'Semua' || 
+                        s.class.toUpperCase().startsWith(selectedLevel.toUpperCase());
+    
+    const matchesMajor = selectedMajor === 'Semua' || 
+                        s.class.toUpperCase().includes(selectedMajor.toUpperCase());
+                        
+    return matchesSearch && matchesLevel && matchesMajor;
   });
 
   return (
@@ -85,8 +95,8 @@ export default function StudentAttendancePage({ profile }: StudentAttendanceProp
       </div>
 
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative md:col-span-2">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input 
               type="text" 
@@ -96,14 +106,31 @@ export default function StudentAttendancePage({ profile }: StudentAttendanceProp
               className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
             />
           </div>
-          <div className="relative min-w-[200px]">
-            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+          
+          <div className="relative">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <select 
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer"
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
             >
-              {classes.map(c => <option key={c} value={c}>{c}</option>)}
+              <option value="Semua">Semua Tingkat</option>
+              <option value="10">Kelas 10</option>
+              <option value="11">Kelas 11</option>
+              <option value="12">Kelas 12</option>
+            </select>
+          </div>
+
+          <div className="relative">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <select 
+              value={selectedMajor}
+              onChange={(e) => setSelectedMajor(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
+            >
+              {majors.map(m => (
+                <option key={m} value={m}>{m === 'Semua' ? 'Semua Jurusan' : m}</option>
+              ))}
             </select>
           </div>
         </div>

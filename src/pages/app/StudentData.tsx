@@ -1,7 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { Profile, Student } from '../../types';
 import { supabase } from '../../lib/supabase';
-import { Plus, Search, Edit2, Trash2, X, Check } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, Check, Filter } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion } from 'motion/react';
 
@@ -13,6 +13,8 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState('Semua');
+  const [selectedMajor, setSelectedMajor] = useState('Semua');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
 
@@ -20,7 +22,9 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
   const [formData, setFormData] = useState({
     nism: '',
     name: '',
-    class: ''
+    level: '10',
+    major: 'RPL',
+    suffix: ''
   });
 
   useEffect(() => {
@@ -37,23 +41,33 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
     e.preventDefault();
     setLoading(true);
 
+    const fullClass = `${formData.level} ${formData.major} ${formData.suffix}`.trim();
+
     try {
       if (editingStudent) {
         const { error } = await supabase
           .from('students')
-          .update(formData)
+          .update({
+            nism: formData.nism,
+            name: formData.name,
+            class: fullClass
+          })
           .eq('id', editingStudent.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('students')
-          .insert([formData]);
+          .insert([{
+            nism: formData.nism,
+            name: formData.name,
+            class: fullClass
+          }]);
         if (error) throw error;
       }
 
       setIsModalOpen(false);
       setEditingStudent(null);
-      setFormData({ nism: '', name: '', class: '' });
+      setFormData({ nism: '', name: '', level: '10', major: 'RPL', suffix: '' });
       fetchStudents();
     } catch (err) {
       console.error('Error saving student:', err);
@@ -64,33 +78,51 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus data siswa ini?')) return;
+    if (!window.confirm('Apakah Anda yakin ingin menghapus data siswa ini?')) return;
     
+    setLoading(true);
     try {
       const { error } = await supabase.from('students').delete().eq('id', id);
-      if (error) throw error;
-      fetchStudents();
-    } catch (err) {
+      if (error) {
+        console.error('Supabase delete error:', error);
+        throw error;
+      }
+      await fetchStudents();
+      alert('Data siswa berhasil dihapus.');
+    } catch (err: any) {
       console.error('Error deleting student:', err);
-      alert('Gagal menghapus data siswa.');
+      alert('Gagal menghapus data siswa: ' + (err.message || 'Error tidak diketahui'));
+    } finally {
+      setLoading(false);
     }
   };
 
   const openEditModal = (student: Student) => {
     setEditingStudent(student);
+    const parts = student.class.split(' ');
     setFormData({
       nism: student.nism,
       name: student.name,
-      class: student.class
+      level: parts[0] || '10',
+      major: parts[1] || 'RPL',
+      suffix: parts.slice(2).join(' ') || ''
     });
     setIsModalOpen(true);
   };
 
-  const filteredStudents = students.filter(s => 
-    s.name.toLowerCase().includes(search.toLowerCase()) || 
-    s.nism.includes(search) ||
-    s.class.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredStudents = students.filter(s => {
+    const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase()) || 
+                         s.nism.includes(search);
+    
+    const className = s.class.toUpperCase();
+    const matchesLevel = selectedLevel === 'Semua' || 
+                        className.startsWith(selectedLevel.toUpperCase());
+    
+    const matchesMajor = selectedMajor === 'Semua' || 
+                        className.includes(selectedMajor.toUpperCase());
+                        
+    return matchesSearch && matchesLevel && matchesMajor;
+  });
 
   return (
     <div className="space-y-8">
@@ -113,15 +145,45 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
       </div>
 
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-          <input 
-            type="text" 
-            placeholder="Cari siswa..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative md:col-span-2">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+            <input 
+              type="text" 
+              placeholder="Cari nama atau NISM..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+            />
+          </div>
+          <div className="relative">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <select 
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
+            >
+              <option value="Semua">Semua Tingkat</option>
+              <option value="10">Kelas 10</option>
+              <option value="11">Kelas 11</option>
+              <option value="12">Kelas 12</option>
+            </select>
+          </div>
+          <div className="relative">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <select 
+              value={selectedMajor}
+              onChange={(e) => setSelectedMajor(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
+            >
+              <option value="Semua">Semua Jurusan</option>
+              <option value="RPL">RPL</option>
+              <option value="MPLB">MPLB</option>
+              <option value="BR">BR</option>
+              <option value="AKL">AKL</option>
+              <option value="DKV">DKV</option>
+            </select>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -210,15 +272,42 @@ export default function StudentDataPage({ profile }: StudentDataProps) {
                   placeholder="Contoh: Ahmad Subarjo"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Tingkat</label>
+                  <select 
+                    value={formData.level}
+                    onChange={(e) => setFormData({ ...formData, level: e.target.value })}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    <option value="10">10 (X)</option>
+                    <option value="11">11 (XI)</option>
+                    <option value="12">12 (XII)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Jurusan</label>
+                  <select 
+                    value={formData.major}
+                    onChange={(e) => setFormData({ ...formData, major: e.target.value })}
+                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                  >
+                    <option value="RPL">RPL</option>
+                    <option value="MPLB">MPLB</option>
+                    <option value="BR">BR</option>
+                    <option value="AKL">AKL</option>
+                    <option value="DKV">DKV</option>
+                  </select>
+                </div>
+              </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Kelas</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Nomor/Keterangan Kelas (Opsional)</label>
                 <input 
                   type="text" 
-                  required
-                  value={formData.class}
-                  onChange={(e) => setFormData({ ...formData, class: e.target.value })}
+                  value={formData.suffix}
+                  onChange={(e) => setFormData({ ...formData, suffix: e.target.value })}
                   className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Contoh: XII RPL 1"
+                  placeholder="Contoh: 1, 2, atau Unggulan"
                 />
               </div>
               <div className="pt-4 flex gap-3">

@@ -14,7 +14,8 @@ export default function RecapStudentPage({ profile }: RecapStudentProps) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [selectedClass, setSelectedClass] = useState('Semua');
+  const [selectedLevel, setSelectedLevel] = useState('Semua');
+  const [selectedMajor, setSelectedMajor] = useState('Semua');
 
   useEffect(() => {
     fetchRecap();
@@ -31,13 +32,22 @@ export default function RecapStudentPage({ profile }: RecapStudentProps) {
     setLoading(false);
   }
 
-  const classes = ['Semua', ...new Set(history.map(item => item.students?.class).filter(Boolean) as string[])];
+  // Static levels and majors for filters
+  const levels = ['Semua', '10', '11', '12'];
+  const majors = ['Semua', 'RPL', 'MPLB', 'BR', 'AKL', 'DKV'];
   
   const filteredHistory = history.filter(item => {
     const matchesSearch = item.students?.name.toLowerCase().includes(search.toLowerCase()) ||
                          item.students?.nism.includes(search);
-    const matchesClass = selectedClass === 'Semua' || item.students?.class === selectedClass;
-    return matchesSearch && matchesClass;
+    
+    const className = item.students?.class || '';
+    const matchesLevel = selectedLevel === 'Semua' || 
+                        className.toUpperCase().startsWith(selectedLevel.toUpperCase());
+    
+    const matchesMajor = selectedMajor === 'Semua' || 
+                        className.toUpperCase().includes(selectedMajor.toUpperCase());
+
+    return matchesSearch && matchesLevel && matchesMajor;
   });
 
   return (
@@ -54,8 +64,8 @@ export default function RecapStudentPage({ profile }: RecapStudentProps) {
       </div>
 
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input 
               type="text" 
@@ -75,13 +85,28 @@ export default function RecapStudentPage({ profile }: RecapStudentProps) {
             />
           </div>
           <div className="relative">
-            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <select 
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer"
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
             >
-              {classes.map(c => <option key={c} value={c}>{c}</option>)}
+              <option value="Semua">Semua Tingkat</option>
+              <option value="10">Kelas 10</option>
+              <option value="11">Kelas 11</option>
+              <option value="12">Kelas 12</option>
+            </select>
+          </div>
+          <div className="relative">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <select 
+              value={selectedMajor}
+              onChange={(e) => setSelectedMajor(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer text-sm"
+            >
+              {majors.map(m => (
+                <option key={m} value={m}>{m === 'Semua' ? 'Semua Jurusan' : m}</option>
+              ))}
             </select>
           </div>
         </div>
